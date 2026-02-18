@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💰 Painel Financeiro — Bot Telegram</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        :root {
+            --bg: #0a0a0f;
+            --surface: #12121a;
+            --surface-2: #1a1a26;
+            --border: #2a2a3a;
+            --text: #e4e4ef;
+            --text-muted: #8888a0;
+            --primary: #7c5cfc;
+            --primary-glow: rgba(124, 92, 252, 0.15);
+            --green: #22c55e;
+            --green-bg: rgba(34, 197, 94, 0.1);
+            --yellow: #eab308;
+            --yellow-bg: rgba(234, 179, 8, 0.1);
+            --red: #ef4444;
+            --red-bg: rgba(239, 68, 68, 0.1);
+            --blue: #3b82f6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--surface) 0%, #1a1028 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #7c5cfc, #b44cf0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text);
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn:hover { background: var(--border); }
+
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover { opacity: 0.85; }
+
+        .btn-danger {
+            background: var(--red-bg);
+            border-color: var(--red);
+            color: var(--red);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 2px;
+            padding: 12px 30px 0;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            padding: 10px 22px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            border-bottom: none;
+        }
+
+        .tab:hover { color: var(--text); background: var(--surface-2); }
+
+        .tab.active {
+            color: var(--primary);
+            background: var(--bg);
+            border-color: var(--border);
+        }
+
+        .content { padding: 24px 30px; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Dashboard */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+        }
+
+        .stat-card.purple::before { background: linear-gradient(90deg, #7c5cfc, #b44cf0); }
+        .stat-card.green::before { background: linear-gradient(90deg, #22c55e, #16a34a); }
+        .stat-card.blue::before { background: linear-gradient(90deg, #3b82f6, #2563eb); }
+        .stat-card.red::before { background: linear-gradient(90deg, #ef4444, #dc2626); }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 800;
+        }
+
+        .stat-card.purple .stat-value { color: var(--primary); }
+        .stat-card.green .stat-value { color: var(--green); }
+        .stat-card.blue .stat-value { color: var(--blue); }
+        .stat-card.red .stat-value { color: var(--red); }
+
+        /* Table */
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .table-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 28px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: var(--surface-2);
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 10px 16px;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        tr:hover td { background: rgba(124, 92, 252, 0.03); }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-active { background: var(--green-bg); color: var(--green); }
+        .badge-warning { background: var(--yellow-bg); color: var(--yellow); }
+        .badge-expired { background: var(--red-bg); color: var(--red); }
+        .badge-canceled { background: rgba(136,136,160,0.1); color: var(--text-muted); }
+
+        .action-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            margin-right: 4px;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover { color: var(--text); border-color: var(--text-muted); }
+        .action-btn.delete:hover { color: var(--red); border-color: var(--red); }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.show { display: flex; }
+
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            width: 100%;
+            max-width: 480px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal h2 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: var(--primary);
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-group select {
+            cursor: pointer;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px;
+            color: var(--text-muted);
+        }
+
+        .empty-state .icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+        }
+
+        .totals-row {
+            background: var(--surface-2) !important;
+            font-weight: 700;
+        }
+
+        .totals-row td { border-top: 2px solid var(--primary); }
+
+        .profit-positive { color: var(--green); }
+        .profit-negative { color: var(--red); }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>💰 Painel Financeiro — Bot Telegram</h1>
+    <div class="header-actions">
+        <button class="btn" onclick="exportData()">📥 Exportar Dados</button>
+        <button class="btn btn-danger" onclick="resetData()">🗑️ Resetar Tudo</button>
+    </div>
+</div>
+
+<div class="tabs">
+    <div class="tab active" onclick="switchTab('dashboard')">📊 Dashboard</div>
+    <div class="tab" onclick="switchTab('clientes')">👥 Clientes Mensalidade</div>
+    <div class="tab" onclick="switchTab('sources')">📜 Vendas Source</div>
+    <div class="tab" onclick="switchTab('gastos')">💸 Gastos</div>
+</div>
+
+<div class="content">
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard" class="tab-content active">
+        <div class="dashboard-grid">
+            <div class="stat-card purple">
+                <div class="stat-label">Clientes Ativos</div>
+                <div class="stat-value" id="dash-ativos">0</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-label">Receita Mensal (Mensalidades)</div>
+                <div class="stat-value" id="dash-receita-mensal">R$ 0</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-label">Receita Source Codes</div>
+                <div class="stat-value" id="dash-receita-source">R$ 0</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-label">Receita Total</div>
+                <div class="stat-value" id="dash-receita-total">R$ 0</div>
+            </div>
+            <div class="stat-card red">
+                <div class="stat-label">Total de Gastos</div>
+                <div class="stat-value" id="dash-gastos">R$ 0</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-label">💎 Lucro Líquido</div>
+                <div class="stat-value" id="dash-lucro">R$ 0</div>
+            </div>
+        </div>
+
+        <div class="section-title" style="margin-bottom: 16px;">⚠️ Clientes com Vencimento Próximo</div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Telegram</th>
+                        <th>Vencimento</th>
+                        <th>Dias Restantes</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="dash-alertas">
+                    <tr><td colspan="5" class="empty-state"><div class="icon">✅</div>Nenhum alerta no momento</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- CLIENTES MENSALIDADE -->
+    <div id="tab-clientes" class="tab-content">
+        <div class="section-header">
+            <div class="section-title">👥 Clientes — Mensalidade R$ 79/mês</div>
+            <button class="btn btn-primary" onclick="openModal('cliente')">+ Novo Cliente</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Telegram</th>
+                        <th>WhatsApp</th>
+                        <th>Ativação</th>
+                        <th>Vencimento</th>
+                        <th>Dias</th>
+                        <th>Status</th>
+                        <th>Bot ID</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="table-clientes"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- VENDAS SOURCE -->
+    <div id="tab-sources" class="tab-content">
+        <div class="section-header">
+            <div class="section-title">📜 Vendas de Source Code — R$ 650</div>
+            <button class="btn btn-primary" onclick="openModal('source')">+ Nova Venda</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Comprador</th>
+                        <th>Telegram</th>
+                        <th>WhatsApp</th>
+                        <th>Valor</th>
+                        <th>Data</th>
+                        <th>Entregue</th>
+                        <th>Obs</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="table-sources"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- GASTOS -->
+    <div id="tab-gastos" class="tab-content">
+        <div class="section-header">
+            <div class="section-title">💸 Gastos Mensais</div>
+            <button class="btn btn-primary" onclick="openModal('gasto')">+ Novo Gasto</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Descrição</th>
+                        <th>Valor</th>
+                        <th>Data</th>
+                        <th>Categoria</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="table-gastos"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CLIENTE -->
+<div class="modal-overlay" id="modal-cliente">
+    <div class="modal">
+        <h2>➕ Novo Cliente</h2>
+        <div class="form-group"><label>Nome</label><input id="c-nome" placeholder="Ex: João Silva"></div>
+        <div class="form-group"><label>@ Telegram</label><input id="c-telegram" placeholder="Ex: @joao123"></div>
+        <div class="form-group"><label>WhatsApp</label><input id="c-whatsapp" placeholder="Ex: 11999999999"></div>
+        <div class="form-group"><label>Data de Ativação</label><input type="date" id="c-ativacao"></div>
+        <div class="form-group"><label>Bot ID na DisCloud</label><input id="c-botid" placeholder="Ex: bot_joao"></div>
+        <div class="form-group"><label>Observações</label><textarea id="c-obs" rows="2" placeholder="Notas..."></textarea></div>
+        <div class="modal-actions">
+            <button class="btn" onclick="closeModal('cliente')">Cancelar</button>
+            <button class="btn btn-primary" onclick="addCliente()">Salvar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL SOURCE -->
+<div class="modal-overlay" id="modal-source">
+    <div class="modal">
+        <h2>➕ Nova Venda de Source</h2>
+        <div class="form-group"><label>Nome do Comprador</label><input id="s-nome" placeholder="Ex: Pedro"></div>
+        <div class="form-group"><label>@ Telegram</label><input id="s-telegram" placeholder="Ex: @pedro"></div>
+        <div class="form-group"><label>WhatsApp</label><input id="s-whatsapp" placeholder="Ex: 11988888888"></div>
+        <div class="form-group"><label>Valor Pago (R$)</label><input type="number" id="s-valor" value="650"></div>
+        <div class="form-group"><label>Data da Venda</label><input type="date" id="s-data"></div>
+        <div class="form-group"><label>Entregue?</label>
+            <select id="s-entregue"><option value="SIM">SIM</option><option value="NÃO">NÃO</option></select>
+        </div>
+        <div class="form-group"><label>Observações</label><textarea id="s-obs" rows="2" placeholder="Notas..."></textarea></div>
+        <div class="modal-actions">
+            <button class="btn" onclick="closeModal('source')">Cancelar</button>
+            <button class="btn btn-primary" onclick="addSource()">Salvar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL GASTO -->
+<div class="modal-overlay" id="modal-gasto">
+    <div class="modal">
+        <h2>➕ Novo Gasto</h2>
+        <div class="form-group"><label>Descrição</label><input id="g-desc" placeholder="Ex: DisCloud Plus"></div>
+        <div class="form-group"><label>Valor (R$)</label><input type="number" id="g-valor" placeholder="0.00"></div>
+        <div class="form-group"><label>Data</label><input type="date" id="g-data"></div>
+        <div class="form-group"><label>Categoria</label>
+            <select id="g-cat">
+                <option value="DisCloud">DisCloud</option>
+                <option value="VPS">VPS</option>
+                <option value="Domínio">Domínio</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Outros">Outros</option>
+            </select>
+        </div>
+        <div class="modal-actions">
+            <button class="btn" onclick="closeModal('gasto')">Cancelar</button>
+            <button class="btn btn-primary" onclick="addGasto()">Salvar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== DATA ==========
+    let data = {
+        clientes: [],
+        sources: [],
+        gastos: []
+    };
+
+    function loadData() {
+        const saved = localStorage.getItem('bot_financeiro');
+        if (saved) data = JSON.parse(saved);
+    }
+
+    function saveData() {
+        localStorage.setItem('bot_financeiro', JSON.stringify(data));
+    }
+
+    function resetData() {
+        if (confirm('⚠️ Tem certeza que quer apagar TODOS os dados? Isso não pode ser desfeito!')) {
+            data = { clientes: [], sources: [], gastos: [] };
+            saveData();
+            renderAll();
+        }
+    }
+
+    function exportData() {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'dados_financeiro_bot.json';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // ========== TABS ==========
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.getElementById('tab-' + tabName).classList.add('active');
+        event.target.classList.add('active');
+        if (tabName === 'dashboard') renderDashboard();
+    }
+
+    // ========== MODAL ==========
+    function openModal(type) {
+        document.getElementById('modal-' + type).classList.add('show');
+        // Set today's date as default
+        const today = new Date().toISOString().split('T')[0];
+        if (type === 'cliente') document.getElementById('c-ativacao').value = today;
+        if (type === 'source') document.getElementById('s-data').value = today;
+        if (type === 'gasto') document.getElementById('g-data').value = today;
+    }
+
+    function closeModal(type) {
+        document.getElementById('modal-' + type).classList.remove('show');
+    }
+
+    // ========== HELPERS ==========
+    function daysBetween(date1, date2) {
+        const d1 = new Date(date1);
+        const d2 = new Date(date2);
+        return Math.ceil((d2 - d1) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatDate(dateStr) {
+        if (!dateStr) return '-';
+        const d = new Date(dateStr + 'T00:00:00');
+        return d.toLocaleDateString('pt-BR');
+    }
+
+    function addDays(dateStr, days) {
+        const d = new Date(dateStr + 'T00:00:00');
+        d.setDate(d.getDate() + days);
+        return d.toISOString().split('T')[0];
+    }
+
+    function getStatus(vencimento) {
+        const hoje = new Date().toISOString().split('T')[0];
+        const dias = daysBetween(hoje, vencimento);
+        if (dias < 0) return { label: 'Vencido', class: 'badge-expired', dias };
+        if (dias <= 5) return { label: 'Vence em breve', class: 'badge-warning', dias };
+        return { label: 'Ativo', class: 'badge-active', dias };
+    }
+
+    function generateId() {
+        return Date.now().toString(36) + Math.random().toString(36).substr(2);
+    }
+
+    // ========== ADD RECORDS ==========
+    function addCliente() {
+        const ativacao = document.getElementById('c-ativacao').value;
+        const cliente = {
+            id: generateId(),
+            nome: document.getElementById('c-nome').value,
+            telegram: document.getElementById('c-telegram').value,
+            whatsapp: document.getElementById('c-whatsapp').value,
+            ativacao: ativacao,
+            vencimento: addDays(ativacao, 30),
+            botId: document.getElementById('c-botid').value,
+            obs: document.getElementById('c-obs').value,
+            cancelado: false
+        };
+        data.clientes.push(cliente);
+        saveData();
+        closeModal('cliente');
+        renderClientes();
+        // Clear form
+        ['c-nome','c-telegram','c-whatsapp','c-botid','c-obs'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    function addSource() {
+        const source = {
+            id: generateId(),
+            nome: document.getElementById('s-nome').value,
+            telegram: document.getElementById('s-telegram').value,
+            whatsapp: document.getElementById('s-whatsapp').value,
+            valor: parseFloat(document.getElementById('s-valor').value) || 650,
+            data: document.getElementById('s-data').value,
+            entregue: document.getElementById('s-entregue').value,
+            obs: document.getElementById('s-obs').value
+        };
+        data.sources.push(source);
+        saveData();
+        closeModal('source');
+        renderSources();
+        ['s-nome','s-telegram','s-whatsapp','s-obs'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('s-valor').value = '650';
+    }
+
+    function addGasto() {
+        const gasto = {
+            id: generateId(),
+            desc: document.getElementById('g-desc').value,
+            valor: parseFloat(document.getElementById('g-valor').value) || 0,
+            data: document.getElementById('g-data').value,
+            cat: document.getElementById('g-cat').value
+        };
+        data.gastos.push(gasto);
+        saveData();
+        closeModal('gasto');
+        renderGastos();
+        ['g-desc','g-valor'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    // ========== DELETE ==========
+    function deleteCliente(id) {
+        if (confirm('Remover este cliente?')) {
+            data.clientes = data.clientes.filter(c => c.id !== id);
+            saveData();
+            renderClientes();
+        }
+    }
+
+    function deleteSource(id) {
+        if (confirm('Remover esta venda?')) {
+            data.sources = data.sources.filter(s => s.id !== id);
+            saveData();
+            renderSources();
+        }
+    }
+
+    function deleteGasto(id) {
+        if (confirm('Remover este gasto?')) {
+            data.gastos = data.gastos.filter(g => g.id !== id);
+            saveData();
+            renderGastos();
+        }
+    }
+
+    // ========== RENEW ==========
+    function renewCliente(id) {
+        const c = data.clientes.find(c => c.id === id);
+        if (c) {
+            const hoje = new Date().toISOString().split('T')[0];
+            // If expired, start from today. If still active, extend from current end date
+            const base = c.vencimento > hoje ? c.vencimento : hoje;
+            c.vencimento = addDays(base, 30);
+            c.cancelado = false;
+            saveData();
+            renderClientes();
+        }
+    }
+
+    function cancelCliente(id) {
+        const c = data.clientes.find(c => c.id === id);
+        if (c && confirm('Cancelar assinatura de ' + c.nome + '?')) {
+            c.cancelado = true;
+            saveData();
+            renderClientes();
+        }
+    }
+
+    // ========== RENDER ==========
+    function renderClientes() {
+        const tbody = document.getElementById('table-clientes');
+        if (data.clientes.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="empty-state"><div class="icon">👥</div>Nenhum cliente ainda.<br>Clique em "+ Novo Cliente" para começar.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = data.clientes.map(c => {
+            if (c.cancelado) {
+                return `<tr>
+                    <td>${c.nome}</td><td>${c.telegram}</td><td>${c.whatsapp}</td>
+                    <td>${formatDate(c.ativacao)}</td><td>-</td><td>-</td>
+                    <td><span class="badge badge-canceled">Cancelado</span></td>
+                    <td>${c.botId || '-'}</td>
+                    <td>
+                        <button class="action-btn" onclick="renewCliente('${c.id}')" title="Reativar">🔄</button>
+                        <button class="action-btn delete" onclick="deleteCliente('${c.id}')" title="Excluir">🗑️</button>
+                    </td>
+                </tr>`;
+            }
+            const st = getStatus(c.vencimento);
+            return `<tr>
+                <td><strong>${c.nome}</strong></td>
+                <td>${c.telegram}</td>
+                <td>${c.whatsapp}</td>
+                <td>${formatDate(c.ativacao)}</td>
+                <td>${formatDate(c.vencimento)}</td>
+                <td>${st.dias >= 0 ? st.dias + 'd' : Math.abs(st.dias) + 'd atrás'}</td>
+                <td><span class="badge ${st.class}">${st.label}</span></td>
+                <td>${c.botId || '-'}</td>
+                <td>
+                    <button class="action-btn" onclick="renewCliente('${c.id}')" title="Renovar +30d">🔄</button>
+                    <button class="action-btn" onclick="cancelCliente('${c.id}')" title="Cancelar">⛔</button>
+                    <button class="action-btn delete" onclick="deleteCliente('${c.id}')" title="Excluir">🗑️</button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    function renderSources() {
+        const tbody = document.getElementById('table-sources');
+        if (data.sources.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="empty-state"><div class="icon">📜</div>Nenhuma venda de source ainda.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = data.sources.map(s => `<tr>
+            <td><strong>${s.nome}</strong></td>
+            <td>${s.telegram}</td>
+            <td>${s.whatsapp}</td>
+            <td>R$ ${s.valor.toFixed(2)}</td>
+            <td>${formatDate(s.data)}</td>
+            <td><span class="badge ${s.entregue === 'SIM' ? 'badge-active' : 'badge-warning'}">${s.entregue}</span></td>
+            <td>${s.obs || '-'}</td>
+            <td><button class="action-btn delete" onclick="deleteSource('${s.id}')" title="Excluir">🗑️</button></td>
+        </tr>`).join('');
+    }
+
+    function renderGastos() {
+        const tbody = document.getElementById('table-gastos');
+        if (data.gastos.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><div class="icon">💸</div>Nenhum gasto registrado.</td></tr>';
+            return;
+        }
+        let total = 0;
+        let rows = data.gastos.map(g => {
+            total += g.valor;
+            return `<tr>
+                <td>${g.desc}</td>
+                <td>R$ ${g.valor.toFixed(2)}</td>
+                <td>${formatDate(g.data)}</td>
+                <td><span class="badge badge-warning">${g.cat}</span></td>
+                <td><button class="action-btn delete" onclick="deleteGasto('${g.id}')" title="Excluir">🗑️</button></td>
+            </tr>`;
+        }).join('');
+        rows += `<tr class="totals-row">
+            <td>TOTAL</td>
+            <td>R$ ${total.toFixed(2)}</td>
+            <td colspan="3"></td>
+        </tr>`;
+        tbody.innerHTML = rows;
+    }
+
+    function renderDashboard() {
+        const ativos = data.clientes.filter(c => !c.cancelado && getStatus(c.vencimento).dias >= 0).length;
+        const receitaMensal = ativos * 79;
+        const receitaSource = data.sources.reduce((sum, s) => sum + s.valor, 0);
+        const totalGastos = data.gastos.reduce((sum, g) => sum + g.valor, 0);
+        const receitaTotal = receitaMensal + receitaSource;
+        const lucro = receitaTotal - totalGastos;
+
+        document.getElementById('dash-ativos').textContent = ativos;
+        document.getElementById('dash-receita-mensal').textContent = 'R$ ' + receitaMensal.toFixed(0);
+        document.getElementById('dash-receita-source').textContent = 'R$ ' + receitaSource.toFixed(0);
+        document.getElementById('dash-receita-total').textContent = 'R$ ' + receitaTotal.toFixed(0);
+        document.getElementById('dash-gastos').textContent = 'R$ ' + totalGastos.toFixed(0);
+
+        const lucroEl = document.getElementById('dash-lucro');
+        lucroEl.textContent = 'R$ ' + lucro.toFixed(0);
+        lucroEl.className = 'stat-value ' + (lucro >= 0 ? 'profit-positive' : 'profit-negative');
+
+        // Alerts
+        const alertas = data.clientes
+            .filter(c => !c.cancelado)
+            .map(c => ({ ...c, status: getStatus(c.vencimento) }))
+            .filter(c => c.status.dias <= 5)
+            .sort((a, b) => a.status.dias - b.status.dias);
+
+        const alertTbody = document.getElementById('dash-alertas');
+        if (alertas.length === 0) {
+            alertTbody.innerHTML = '<tr><td colspan="5" class="empty-state"><div class="icon">✅</div>Nenhum alerta — todos os clientes em dia!</td></tr>';
+        } else {
+            alertTbody.innerHTML = alertas.map(c => `<tr>
+                <td><strong>${c.nome}</strong></td>
+                <td>${c.telegram}</td>
+                <td>${formatDate(c.vencimento)}</td>
+                <td>${c.status.dias >= 0 ? c.status.dias + ' dias' : Math.abs(c.status.dias) + ' dias atrás'}</td>
+                <td><span class="badge ${c.status.class}">${c.status.label}</span></td>
+            </tr>`).join('');
+        }
+    }
+
+    function renderAll() {
+        renderClientes();
+        renderSources();
+        renderGastos();
+        renderDashboard();
+    }
+
+    // ========== INIT ==========
+    loadData();
+    renderAll();
+</script>
+
+</body>
+</html>
